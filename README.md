@@ -35,7 +35,7 @@ ConVars (created automatically in `cfg/sourcemod/tfbots_renowned.cfg`):
 ## Requirements
 
 - Team Fortress 2 dedicated server
-- SourceMod with the SDKTools component
+- SourceMod 1.12 with the SDKTools component (the current stable target)
 - SourcePawn compiler (`spcomp`) and the matching SourceMod include files to build from source
 
 No third-party extension is intentionally required by this prototype.
