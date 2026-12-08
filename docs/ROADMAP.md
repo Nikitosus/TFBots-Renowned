@@ -7,7 +7,7 @@ The project target is substantially smarter stock TFBots, not merely fewer stuck
 - [x] Create the repository and a compiling SourcePawn proof of concept.
 - [x] Add an automated compile check for that prototype.
 - [ ] Decide and document the supported deployment model for core game-code changes.
-- [ ] Pin the Source SDK source revision used as the development baseline.
+- [x] Pin Source SDK baseline revision `a8d287ef50ec77075dc67d9c012378e8bb4cb2a6`.
 - [ ] Establish a reproducible local TF2 server/test environment and capture stock-bot baselines.
 - [ ] Keep the SourcePawn stuck-recovery experiment optional and off by default until tested.
 
@@ -15,7 +15,7 @@ The project target is substantially smarter stock TFBots, not merely fewer stuck
 
 This comes first because route-making underlies several of the user's stated problems.
 
-- [ ] Add debug instrumentation for the chosen goal, route type, route length, and path-compute failures.
+- [x] Add an opt-in diagnostic patch for CTF flag-fetch route choice, path result/length, and path area IDs; verify it applies cleanly in CI.
 - [ ] Inspect the Doublecross CTF nav mesh to verify that the canal route has connected traversable areas, valid height/jump/drop transitions, and correct attributes.
 - [ ] Determine why the flag-fetch action chooses the current route: connectivity, area restrictions, path cost, goal position, or objective logic.
 - [ ] Improve route scoring in the existing path-cost abstraction using explicit, bounded terms for travel time, tactical risk, objective urgency, class mobility, and route diversity.
