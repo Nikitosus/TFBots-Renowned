@@ -17,9 +17,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download SourceMod 1.12
+        shell: bash
         run: |
-          curl --fail --location --silent --show-error \
-            https://sm.alliedmods.net/smdrop/1.12/sourcemod-latest-linux \
+          set -euo pipefail
+          base_url="https://sm.alliedmods.net/smdrop/1.12"
+          archive="$(curl --fail --location --silent --show-error "$base_url/" \
+            | grep -oE 'sourcemod-1[.]12[.]0-git[0-9]+-linux[.]tar[.]gz' \
+            | sort -V \
+            | tail -n 1)"
+          test -n "$archive"
+          echo "Using $archive"
+          curl --fail --location --silent --show-error "$base_url/$archive" \
             --output /tmp/sourcemod.tar.gz
           mkdir -p /tmp/sourcemod
           tar -xzf /tmp/sourcemod.tar.gz -C /tmp/sourcemod
