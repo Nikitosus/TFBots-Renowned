@@ -1,37 +1,47 @@
-# Testing notes
+# Testing plan
 
-## Current feature: stuck-recovery jump assist
+The tests should measure whether bots make better decisions, not merely whether code compiles.
 
-### Preconditions
+## Baselines
 
-- Test on a private TF2 server with SourceMod and SDKTools loaded.
-- Confirm bots are enabled and normal stock bot navigation works with the plugin disabled.
-- Keep the recovery ConVar off for the baseline run.
+For each scenario, run the stock bot behavior and the changed behavior under equivalent conditions. Record the map, game mode, class, skill, bot count, spawn/setup state, route/goal configuration, and relevant ConVars. Prefer repeated trials with fixed start conditions.
 
-### Test matrix
+## Navigation and goals
 
-Try multiple classes (Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper, Spy) on more than one map layout, including:
+### Doublecross intelligence retrieval
 
-- narrow doorways and corners;
-- stairs and changes in elevation;
-- props and crowded spawn exits;
-- payload-cart approaches and control-point routes;
-- combat situations where bots strafe or hold position;
-- sniper positions and engineer-building interactions.
+- Verify that the installed nav mesh contains connected areas through the canal and connections from spawn to the canal to the intelligence room.
+- Check team-blocking attributes, spawn-room restrictions, jump/drop height constraints, and whether any relevant areas are marked as unsafe or blocked.
+- Log the target flag position, start and goal nav areas, selected route type, path length, path-compute failures, and the areas the resulting path traverses.
+- Repeat flag-fetch trials from both teams and compare canal use, time to intelligence, failed paths, and deaths.
+- Do not count forcing the canal as success if the canal is blocked or substantially more dangerous in the current state.
 
-### Observe
+### Other objective cases
 
-- Does a bot appear to want to move while its horizontal position remains unchanged?
-- Is a jump attempted only after the configured delay?
-- Does normal movement reset the stuck episode?
-- Are jumps suppressed after the configured maximum number of attempts?
-- Do bots jump while intentionally holding a position, aiming, healing, building, or sniping?
-- Is there a measurable server performance difference with the feature enabled?
+Test flag-carrier escort and interception, friendly-intelligence defense, dropped flags, contested objectives, setup gates, and mode transitions. Ensure bots don't thrash between goals when the situation changes.
 
-### Report
+## Movement
 
-For each issue, record the map, game mode, bot class, relevant ConVars, reproduction steps, expected behavior, observed behavior, and whether disabling the recovery feature removes the issue. If available, include a short demo or server log with debug enabled.
+Test edge approaches, small/large height changes, stairs, ramps, narrow doorways, water/canals, moving payloads, and crowded corridors. For jumping, record successful traversals, failed jumps/falls, repeated jump spam, stuck events, and path-following regressions.
+
+For Scout double jumps, verify that the second jump is used for a reachable traversal, a meaningful dodge, or combat positioning, and is not wasted immediately after takeoff without reason. Evaluate bunnyhops for actual horizontal speed retention under TF2 movement physics rather than raw jump count.
+
+## Combat
+
+- **Scout:** evaluate close-range strafe variety, time spent in effective Scattergun range, damage per close engagement, deaths, and predictability across repeated encounters.
+- **Heavy:** test corners, close and long range, rev timing, line-of-fire acquisition, time exposed to enemy fire, and whether cover is used after a failed peek.
+- Test other classes separately; a generic movement change can help one class and harm another.
+
+Bots must still obey game visibility, ammo/reload state, and plausible reaction limits.
+
+## Voice commands
+
+Track voice lines by concept, triggering event, context, cooldown, and team relevance. Flag duplicate bursts, lines that contradict the bot's current role, and useful opportunities where the bot stayed silent.
+
+## Performance and regression
+
+Record server frame time/CPU and per-bot update cost at the expected bot counts. Ensure no path recomputation or global scan is accidentally moved to every server frame. Keep feature toggles so a regression can be bisected quickly.
 
 ## Status
 
-No in-game tests have been run as part of this initial scaffold. The above is a proposed test plan, not a claim of passing results.
+Only the temporary SourcePawn prototype has passed SourcePawn compilation in GitHub Actions. No feature in this broader behavior plan has been validated in an in-game TF2 server yet.
