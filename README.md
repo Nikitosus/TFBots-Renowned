@@ -1,8 +1,10 @@
 # TFBots Renowned
 
+[![Compile SourcePawn](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml/badge.svg)](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml)
+
 A small, modular SourceMod project for improving Team Fortress 2 bots while preserving the game's existing bot AI, navigation, and targeting systems wherever possible.
 
-> **Development status:** early prototype. The first feature is experimental and disabled by default. It has not yet been compiled against a local SourceMod toolchain or tested on a TF2 server.
+> **Development status:** early prototype. The first feature is experimental and disabled by default. It compiles with SourceMod 1.12 in GitHub Actions, but it has not yet been tested on a TF2 server.
 
 ## Design goals
 
