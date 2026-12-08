@@ -1,0 +1,57 @@
+diff --git a/src/game/server/tf/bot/behavior/scenario/capture_the_flag/tf_bot_fetch_flag.cpp b/src/game/server/tf/bot/behavior/scenario/capture_the_flag/tf_bot_fetch_flag.cpp
+--- a/src/game/server/tf/bot/behavior/scenario/capture_the_flag/tf_bot_fetch_flag.cpp
++++ b/src/game/server/tf/bot/behavior/scenario/capture_the_flag/tf_bot_fetch_flag.cpp
+@@ -4,6 +4,7 @@
+ // Michael Booth, May 2011
+ 
+ #include "cbase.h"
++#include "nav_mesh.h"
+ 
+ #include "bot/tf_bot.h"
+ #include "bot/behavior/scenario/capture_the_flag/tf_bot_fetch_flag.h"
+@@ -11,6 +12,8 @@
+ #include "bot/behavior/scenario/capture_the_flag/tf_bot_attack_flag_defenders.h"
+ #include "bot/behavior/scenario/capture_the_flag/tf_bot_deliver_flag.h"
+ 
++ConVar tf_bot_renowned_ctf_route_debug( "tf_bot_renowned_ctf_route_debug", "0", FCVAR_GAMEDLL, "Log TFBot CTF flag-retrieval route diagnostics." );
++
+ 
+ //---------------------------------------------------------------------------------------------
+ CTFBotFetchFlag::CTFBotFetchFlag( bool isTemporary )
+@@ -91,7 +94,35 @@
+ 	{
+ 		CTFBotPathCost cost( me, DEFAULT_ROUTE );
+ 		float maxPathLength = TFGameRules()->IsMannVsMachineMode() ? TFBOT_MVM_MAX_PATH_LENGTH : 0.0f;
+-		if ( m_path.Compute( me, flag->WorldSpaceCenter(), cost, maxPathLength ) == false )
++		bool pathComputed = m_path.Compute( me, flag->WorldSpaceCenter(), cost, maxPathLength );
++
++		if ( tf_bot_renowned_ctf_route_debug.GetBool() )
++		{
++			CNavArea *startArea = me->GetLastKnownArea();
++			CNavArea *goalArea = TheNavMesh->GetNearestNavArea( flag->WorldSpaceCenter(), true, 200.0f, true );
++			Msg( "[TFBots Renowned] CTF route bot=%d team=%d dropped=%d start_area=%d goal_area=%d computed=%d result=%d length=%.1f areas:",
++				me->entindex(), me->GetTeamNumber(), flag->IsDropped(),
++				startArea ? startArea->GetID() : -1,
++				goalArea ? goalArea->GetID() : -1,
++				pathComputed, m_path.GetResult(), m_path.GetLength() );
++
++			int loggedAreas = 0;
++			for ( const Path::Segment *segment = m_path.FirstSegment(); segment != NULL && loggedAreas < 32; segment = m_path.NextSegment( segment ) )
++			{
++				if ( segment->area != NULL )
++				{
++					Msg( " %d", segment->area->GetID() );
++				}
++				++loggedAreas;
++			}
++			if ( loggedAreas >= 32 )
++			{
++				Msg( " ..." );
++			}
++			Msg( "\n" );
++		}
++
++		if ( pathComputed == false )
+ 		{
+ 			if ( flag->IsDropped() )
+ 			{
