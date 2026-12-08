@@ -1,35 +1,79 @@
 # Roadmap
 
-## Phase 0 — Establish a safe baseline
+The project target is substantially smarter stock TFBots, not merely fewer stuck moments. Improvements should fit into existing TF2 bot actions, navmesh/path-cost logic, and locomotion rather than replacing those systems.
 
-- [x] Create a clean SourcePawn project structure.
-- [x] Add an experimental, opt-in stuck-recovery prototype.
-- [ ] Compile against the intended SourceMod toolchain.
-- [ ] Run a private-server test matrix and record false positives.
-- [ ] Decide whether the recovery feature should be retained, adjusted, or removed.
+## Phase 0 — Establish the correct integration target
 
-## Phase 1 — Improve reliability before adding complexity
+- [x] Create the repository and a compiling SourcePawn proof of concept.
+- [x] Add an automated compile check for that prototype.
+- [ ] Decide and document the supported deployment model for core game-code changes.
+- [ ] Pin the Source SDK source revision used as the development baseline.
+- [ ] Establish a reproducible local TF2 server/test environment and capture stock-bot baselines.
+- [ ] Keep the SourcePawn stuck-recovery experiment optional and off by default until tested.
 
-- Add a repeatable checklist for map/class combinations.
-- Track known edge cases and performance observations in issues.
-- Add automated compile validation once the compiler/toolchain version is selected.
-- Keep runtime features separately configurable so regressions can be isolated.
+## Phase 1 — Navigation diagnostics and objective routing
 
-## Phase 2 — Behavior improvements
+This comes first because route-making underlies several of the user's stated problems.
 
-Candidates to evaluate, in order of feasibility:
+- [ ] Add debug instrumentation for the chosen goal, route type, route length, and path-compute failures.
+- [ ] Inspect the Doublecross CTF nav mesh to verify that the canal route has connected traversable areas, valid height/jump/drop transitions, and correct attributes.
+- [ ] Determine why the flag-fetch action chooses the current route: connectivity, area restrictions, path cost, goal position, or objective logic.
+- [ ] Improve route scoring in the existing path-cost abstraction using explicit, bounded terms for travel time, tactical risk, objective urgency, class mobility, and route diversity.
+- [ ] Add map-specific route annotations only when generic nav/path scoring cannot represent a real map feature.
+- [ ] Measure route choice distribution across repeated runs; avoid a single deterministic corridor while not forcing unsafe novelty.
 
-1. **Movement recovery:** refine stuck detection with grounded state, move intent, and map observations; avoid interfering with intentional holds and combat strafing.
-2. **Support awareness:** improve when bots seek nearby health/ammo or respond to team-support opportunities, using public APIs where feasible.
-3. **Objective awareness:** small, mode-specific corrections for objective interaction, with behavior gated to the relevant game modes.
-4. **Combat decision helpers:** prioritize narrowly defined cases where stock behavior can be supplemented without taking over target selection or aim control.
-5. **Class-specific extensions:** optional modules with independent settings and explicit test coverage.
+**Acceptance criteria:** a bot retrieves intelligence on Doublecross using the canal when it is a valid, competitive route; it still rejects the canal if the route is blocked, tactically unsafe, or genuinely worse. Route selection should be explainable in debug output.
 
-These are candidates, not promises. Each should begin with a reproducible problem report and a small prototype.
+## Phase 2 — Jump and traversal mechanics
+
+- [ ] Make jump decisions depend on the current path segment, obstacle/edge geometry, class ability, ground/air state, and tactical context.
+- [ ] Implement and test Scout double-jump decisions: when to use the second jump, when to preserve it for a dodge or gap, and when it helps close-range combat.
+- [ ] Evaluate momentum-preserving bunnyhop logic under actual TF2 movement physics. Do not equate holding jump with useful bunnyhopping.
+- [ ] Improve recovery from failed jumps and blocked routes without spamming jump or fighting the stock path follower.
+- [ ] Ensure all maneuvers remain compatible with ladders, water, payload geometry, control points, and class-specific constraints.
+
+**Acceptance criteria:** movement improves completion time and reduces stalls without increasing falls, route failures, or needless jumping.
+
+## Phase 3 — Goal selection and team tactics
+
+- [ ] Make CTF roles explicit: retrieve, escort, protect the friendly carrier, intercept an enemy carrier, defend intelligence, or regroup.
+- [ ] Re-evaluate goals on meaningful game events (flag state changes, point state changes, team advantage, carrier death), with cooldowns to prevent oscillation.
+- [ ] Prefer flank/alternate routes when their exposure and expected time are better, not simply because they are less-used.
+- [ ] Improve target/goal transitions so bots do not abandon an urgent objective for an incidental nearby fight.
+- [ ] Extend the same policy carefully to other game modes after CTF behavior is measurable.
+
+**Acceptance criteria:** fewer aimless detours and abandoned goals; bots respond promptly to objective-state changes while still engaging threats that must be dealt with.
+
+## Phase 4 — Class-aware combat movement
+
+- [ ] **Scout:** model close-range strafe/circle movement around a target; combine movement with aim stability and Scattergun meatshot range, avoiding predictable one-direction orbits.
+- [ ] **Heavy:** prepare the minigun before a likely engagement, approach cover, peek when firing is viable, and avoid needlessly jumping when it harms tracking or exposes the bot.
+- [ ] **Soldier/Demoman:** traverse useful gaps/height changes when class mechanics allow, with resource and landing checks.
+- [ ] **Medic/Engineer/Sniper/Spy/Pyro:** refine positioning and movement using class goals, threat range, support needs, and weapon constraints.
+- [ ] Preserve fairness: respect visibility, reaction time, weapon range, reload, ammo, and human-readable movement rather than giving bots hidden perfect information.
+
+**Acceptance criteria:** combat actions are context-dependent, are readable to human opponents, and improve damage/survival metrics without granting artificial aim or omniscience.
+
+## Phase 5 — Smart voice command usage
+
+- [ ] Trigger voice lines from high-value context: requesting/announcing help, acknowledging a team request, warning about an enemy push, coordinating objective focus, or reacting to carrier/point events.
+- [ ] Add per-bot and per-concept cooldowns, priority, and duplicate suppression.
+- [ ] Avoid voice spam while idle, dead, respawning, or in situations where the voice line conveys no useful information.
+- [ ] Respect game mode, class, current state, and whether the concept/response is allowed.
+
+**Acceptance criteria:** voice lines convey relevant information more often than noise, and repeated events do not flood voice chat.
+
+## Phase 6 — Release hardening
+
+- [ ] Automate build/test steps supported by the chosen integration target.
+- [ ] Test across representative CTF, 5CP, payload, and KOTH maps and all nine classes.
+- [ ] Record known limitations, performance cost, configuration, and rollback procedure.
+- [ ] Enable new behaviors by default only after passing the acceptance criteria.
 
 ## Non-goals
 
-- Replacing the complete stock bot AI.
-- Rebuilding pathfinding or navigation meshes as a first step.
-- Adding expensive global scans to every server frame.
-- Depending on private engine offsets without proving a public API is insufficient.
+- Reimplementing the NextBot action stack or pathfinding engine wholesale.
+- Forcing every bot to take the same route.
+- Adding hard-coded map hacks before checking nav data and existing path cost.
+- Giving bots perfect knowledge, impossible aim, or physically invalid movement.
+- Treating a successful SourcePawn compile as proof that core AI behavior has improved.
