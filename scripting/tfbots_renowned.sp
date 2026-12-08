@@ -114,7 +114,12 @@ public Action OnPlayerRunCmd(
     int &impulse,
     float vel[3],
     float angles[3],
-    int &weapon)
+    int &weapon,
+    int &subtype,
+    int &cmdnum,
+    int &tickcount,
+    int &seed,
+    int mouse[2])
 {
     if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsFakeClient(client))
     {
