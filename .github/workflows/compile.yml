@@ -1,4 +1,4 @@
-name: Compile SourcePawn
+name: Build validation
 
 on:
   push:
@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  compile:
+  sourcepawn-prototype:
+    name: Compile SourcePawn prototype
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -42,6 +43,25 @@ jobs:
       - name: Upload compiled plugin
         uses: actions/upload-artifact@v4
         with:
-          name: tfbots-renowned-plugin
+          name: tfbots-renowned-sourcepawn-prototype
           path: build/tfbots_renowned.smx
           if-no-files-found: error
+
+  sdk-patch-check:
+    name: Check Source SDK patch applies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out TFBots Renowned
+        uses: actions/checkout@v4
+
+      - name: Check out pinned Source SDK baseline
+        uses: actions/checkout@v4
+        with:
+          repository: ValveSoftware/source-sdk-2013
+          ref: a8d287ef50ec77075dc67d9c012378e8bb4cb2a6
+          path: source-sdk-2013
+
+      - name: Verify patch applies cleanly
+        run: |
+          git -C source-sdk-2013 apply --check \
+            "$GITHUB_WORKSPACE/patches/source-sdk-2013/0001-ctf-flag-route-diagnostics.patch"
