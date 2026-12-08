@@ -1,0 +1,5 @@
+/build/
+*.smx
+*.amxx
+*.log
+.DS_Store
