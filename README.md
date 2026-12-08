@@ -22,6 +22,16 @@ The design target is an *incremental patch set* against existing TF2 bot classes
 
 See [implementation strategy](docs/IMPLEMENTATION_STRATEGY.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [testing plan](docs/TESTING.md).
 
+## First SDK-side change
+
+The initial patch adds opt-in diagnostics to the existing CTF flag-fetch route computation. It logs the start/goal nav areas, path result/length, and selected area sequence; it intentionally does not alter path choice yet. The patch is pinned to Source SDK revision `a8d287ef50ec77075dc67d9c012378e8bb4cb2a6`, and CI verifies that it applies cleanly.
+
+- [Patch file](patches/source-sdk-2013/0001-ctf-flag-route-diagnostics.patch)
+- [Patch instructions and test command](patches/source-sdk-2013/README.md)
+- [Tracking issue: Doublecross canal route](https://github.com/Nikitosus/TFBots-Renowned/issues/1)
+
+The next required step is to build the compatible game DLL and capture route logs on the server/nav mesh where the issue occurs. The patch has not yet been compiled as a Source SDK DLL or validated in-game.
+
 ## Current SourceMod prototype (temporary)
 
 `scripting/tfbots_renowned.sp` currently contains an opt-in stuck-recovery jump experiment. It checks whether an alive fake client is issuing movement commands but making little horizontal progress; after a delay, it briefly adds a jump input. It has a cooldown and a per-episode attempt cap, and is **disabled by default**.
