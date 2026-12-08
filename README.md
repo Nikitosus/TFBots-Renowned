@@ -1,28 +1,51 @@
 # TFBots Renowned
 
-[![Compile SourcePawn](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml/badge.svg)](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml)
+[![Compile SourcePawn prototype](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml/badge.svg)](https://github.com/Nikitosus/TFBots-Renowned/actions/workflows/compile.yml)
 
-A small, modular SourceMod project for improving Team Fortress 2 bots while preserving the game's existing bot AI, navigation, and targeting systems wherever possible.
+TFBots Renowned aims to make Team Fortress 2's stock bots substantially more capable at movement, objective choice, navigation, combat tactics, and contextual voice commands—without replacing the existing NextBot behavior, navigation mesh, or pathfinding systems wholesale.
 
-> **Development status:** early prototype. The first feature is experimental and disabled by default. It compiles with SourceMod 1.12 in GitHub Actions, but it has not yet been tested on a TF2 server.
+> **Current status:** the repository contains a compiling SourcePawn experiment, not yet the core behavior improvements described by the project vision. The experiment has not been tested in-game. It must not be mistaken for the final architecture.
 
-## Design goals
+## Project direction
 
-- Extend existing bot behavior instead of replacing core AI systems.
-- Keep each improvement small, isolated, configurable, and easy to disable.
-- Avoid expensive per-frame entity scans and unbounded per-client state.
-- Prefer public SourceMod APIs and avoid game-specific memory offsets unless a feature truly requires them.
-- Test behavior on multiple maps and classes before enabling features by default.
+The main improvements should be targeted changes to the existing TF2 bot code and its established navigation/behavior interfaces. Valve's public [Source SDK 2013 repository](https://github.com/ValveSoftware/source-sdk-2013) includes TF2 server game code, including the existing `CTFBot`, `CTFBotPathCost`, and `CTFBotLocomotion` extension points.
 
-## Current prototype
+We should preserve and improve the existing systems:
 
-### Stuck-recovery jump assist
+- **Goals and team decisions:** select objectives and tactical roles based on game mode, flag state, team strength, enemy positions, and urgency.
+- **Route choice:** make the existing nav graph and path-cost logic choose tactically useful routes; diagnose missing or disconnected nav areas before inventing detours.
+- **Advanced movement:** class-aware jumping, Scout double jumps, momentum-preserving bunnyhops where valid under TF2 physics, and obstacle/corner traversal.
+- **Class-specific combat:** Scout close-range circling and meatshot positioning; Heavy corner-peeking with the minigun revved when a threat is expected; other class-aware movement and weapon decisions.
+- **Team communication:** context-sensitive voice commands, acknowledgements, help calls, and objective updates with cooldowns to avoid spam.
 
-When enabled, the prototype monitors fake clients that are alive and issuing movement commands. If a bot makes little horizontal progress for a configurable interval, it briefly adds the jump button. Attempts are rate-limited and capped for each stuck episode; meaningful horizontal movement resets the episode.
+The design target is an *incremental patch set* against existing TF2 bot classes and actions, not a reimplementation of the NextBot action stack or navigation engine.
 
-This is deliberately conservative, but it can still produce unwanted jumps in edge cases. It is **off by default** until tested on a TF2 server.
+See [implementation strategy](docs/IMPLEMENTATION_STRATEGY.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [testing plan](docs/TESTING.md).
 
-ConVars (created automatically in `cfg/sourcemod/tfbots_renowned.cfg`):
+## Current SourceMod prototype (temporary)
+
+`scripting/tfbots_renowned.sp` currently contains an opt-in stuck-recovery jump experiment. It checks whether an alive fake client is issuing movement commands but making little horizontal progress; after a delay, it briefly adds a jump input. It has a cooldown and a per-episode attempt cap, and is **disabled by default**.
+
+This prototype is kept because it compiles and can serve as a small experiment or diagnostic aid. It is not a solution to route planning, objective choice, bunnyhopping, Scout double jumps, class-specific combat maneuvers, or tactical voice usage. If it proves unreliable in a real server test, remove it rather than treating it as core behavior.
+
+## Prototype build
+
+Requirements:
+
+- Team Fortress 2 dedicated server with SourceMod
+- SourceMod 1.12 and SDKTools
+- SourcePawn compiler (`spcomp`) and matching include files
+
+From the repository root:
+
+```sh
+make SPCOMP=/path/to/sourcemod/addons/sourcemod/scripting/spcomp \
+     INCLUDE_DIR=/path/to/sourcemod/addons/sourcemod/scripting/include
+```
+
+The plugin is written to `build/tfbots_renowned.smx`. GitHub Actions also compiles this SourcePawn prototype. That workflow does **not** build or validate a Source SDK game-code patch.
+
+## Experimental ConVars
 
 | ConVar | Default | Description |
 | --- | ---: | --- |
@@ -31,58 +54,15 @@ ConVars (created automatically in `cfg/sourcemod/tfbots_renowned.cfg`):
 | `sm_tfbot_renowned_jump_duration` | `0.15` | Duration of each injected jump input, in seconds. |
 | `sm_tfbot_renowned_jump_cooldown` | `1.5` | Minimum time between recovery jumps, in seconds. |
 | `sm_tfbot_renowned_max_attempts` | `3` | Maximum jump attempts per stuck episode. |
-| `sm_tfbot_renowned_reset_distance` | `32.0` | Horizontal distance, in Source units, that resets a stuck episode. |
-| `sm_tfbot_renowned_debug` | `0` | Logs recovery attempts to the server console. |
+| `sm_tfbot_renowned_reset_distance` | `32.0` | Horizontal distance that resets a stuck episode, in Source units. |
+| `sm_tfbot_renowned_debug` | `0` | Logs recovery attempts. |
 
-## Requirements
+## Development rules
 
-- Team Fortress 2 dedicated server
-- SourceMod 1.12 with the SDKTools component (the current stable target)
-- SourcePawn compiler (`spcomp`) and the matching SourceMod include files to build from source
+- Preserve the stock navigation graph, NextBot path follower, action system, and weapon/vision systems unless a narrowly scoped change proves insufficient.
+- Prefer small patches to the existing code paths over global rewrites.
+- Do not infer a navigation defect from observed bot behavior alone: inspect nav connectivity, area attributes, jump/drop constraints, and route costs first.
+- Put experimental behaviors behind ConVars until they pass a repeatable test matrix.
+- Measure route usage, objective completion time, stuck frequency, combat outcomes, voice-command usefulness, and server cost.
+- Be explicit about the target game-code build and deployment method before distributing binary modifications.
 
-No third-party extension is intentionally required by this prototype.
-
-## Build
-
-From the repository root, run:
-
-```sh
-make SPCOMP=/path/to/sourcemod/addons/sourcemod/scripting/spcomp \
-     INCLUDE_DIR=/path/to/sourcemod/addons/sourcemod/scripting/include
-```
-
-The compiled plugin is written to `build/tfbots_renowned.smx`.
-
-You can also compile manually:
-
-```sh
-/path/to/spcomp -i/path/to/sourcemod/addons/sourcemod/scripting/include \
-  -o build/tfbots_renowned.smx scripting/tfbots_renowned.sp
-```
-
-## Install and test
-
-1. Copy `build/tfbots_renowned.smx` into `tf/addons/sourcemod/plugins/`.
-2. Load or reload the plugin, then confirm it appears in `sm plugins list`.
-3. Keep `sm_tfbot_renowned_recovery_enabled 0` for baseline observation.
-4. On a private test server, enable it with `sm_tfbot_renowned_recovery_enabled 1`.
-5. Test several map layouts and bot classes, especially stairs, doorways, props, payload routes, and control-point approaches.
-6. Enable `sm_tfbot_renowned_debug 1` to log attempts. Compare behavior and server performance with the feature enabled and disabled.
-7. Disable the feature immediately if bots begin jumping unnecessarily or movement becomes less reliable.
-
-This prototype has not been validated in-game yet. Do not treat the feature as production-ready solely because the plugin loads.
-
-## Repository layout
-
-```text
-scripting/       SourcePawn source
-cfg/             Example runtime configuration
-docs/            Design and test notes
-Makefile         Local compile target
-```
-
-The runtime config is generated by `AutoExecConfig`; the checked-in `cfg/` directory documents defaults for convenient server setup.
-
-## Development approach
-
-See [the roadmap](docs/ROADMAP.md), [testing notes](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), and [contribution rules](CONTRIBUTING.md). Features that depend on internal offsets or replace stock AI decisions should be considered only after API-level approaches have been explored and measured.
