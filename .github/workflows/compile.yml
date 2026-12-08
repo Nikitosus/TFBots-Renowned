@@ -1,0 +1,39 @@
+name: Compile SourcePawn
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download SourceMod 1.12
+        run: |
+          curl --fail --location --silent --show-error \
+            https://sm.alliedmods.net/smdrop/1.12/sourcemod-latest-linux \
+            --output /tmp/sourcemod.tar.gz
+          mkdir -p /tmp/sourcemod
+          tar -xzf /tmp/sourcemod.tar.gz -C /tmp/sourcemod
+
+      - name: Compile plugin
+        run: |
+          mkdir -p build
+          /tmp/sourcemod/addons/sourcemod/scripting/spcomp \
+            -i/tmp/sourcemod/addons/sourcemod/scripting/include \
+            -obuild/tfbots_renowned.smx scripting/tfbots_renowned.sp
+
+      - name: Upload compiled plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfbots-renowned-plugin
+          path: build/tfbots_renowned.smx
+          if-no-files-found: error
