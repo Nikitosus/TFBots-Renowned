@@ -8,8 +8,8 @@ The official [Source SDK 2013 repository includes TF2 server code](https://githu
 
 ## First implementation sequence
 
-1. **Pin a source baseline.** Record the upstream Source SDK revision and its game build assumptions before writing C++ patches.
-2. **Add diagnostic-only route logging.** Report the chosen goal, start/end nav areas, route type/length, and path-compute failures. Logging must be off by default and bounded.
+1. **[Done] Pin a source baseline.** Initial baseline: `ValveSoftware/source-sdk-2013@a8d287ef50ec77075dc67d9c012378e8bb4cb2a6`.
+2. **[Done—diagnostic patch authored] Add diagnostic-only CTF route logging.** The patch reports start/goal nav areas, compute result, path length/result, and up to 32 selected path areas. The ConVar is off by default, and CI verifies the patch applies to the pinned source baseline. The SDK DLL is not yet compiled.
 3. **Diagnose Doublecross.** Inspect the installed nav mesh and path selection to determine whether the canal is missing/disconnected, rejected by traversability or height limits, or merely assigned a worse cost. Do not fabricate a special route until that root cause is known.
 4. **Improve route utility.** Build on `CTFBotPathCost` and existing objective actions. Consider objective urgency, expected travel time, hazard exposure, mobility capabilities, and mild route diversity; don't let novelty override reachability or safety.
 5. **Add locomotion maneuvers.** Implement and test Scout double-jump usage and momentum-aware bunnyhops in the current locomotion/user-command path. Ground truth and landing feasibility come before jump cadence.
